@@ -6,6 +6,8 @@
 
 **2026-12 更新（v2）**：手机优先阅读；英文原文保持不动，标题、材料、作品自述与 PDF 每页旁边新增中文翻译框；正文字号整体调大，各部分的标题字号调小。
 
+**2026-12 新增（v3）**：新增 [`admissions.html`](admissions.html)「2027–2028 考生报考指南」——面向想申请 LUCA Fine Arts 的考生，逐条整理申请轮次、学历/英语、线上申请、作品评估与面试、学费与 Master Mind、学校、教室工坊与学生宿舍。页面包含 8 个章节、19 个编号条目、18 组「原文 / 中文翻译」，并用「重点 / 时间 / 地点 / 规则 / 项目明细」字段标注。
+
 **线上地址（GitHub Pages）**：<https://marcyline.github.io/luca-graduates-archive/>
 
 ![首页：Five years of Fine Arts](preview/01-home.png)
@@ -33,7 +35,7 @@ python -m http.server 8080
 - 没有 Service Worker 离线缓存：打开网页需要联网（或使用 `file://` 本地文件）；字体、图片、脚本全部本地打包，不依赖外部 CDN。
 
 > 作品库、艺术家名录与 PDF 翻页阅读器需要 JavaScript；请保持浏览器启用 JS。
-> 六个页面都加上了 `<meta name="robots" content="noindex, nofollow">`。这只能降低被搜索引擎收录的概率，**不是访问控制**——部署到公网后，任何拿到链接的人都能看。真正做到「只给朋友看」，需要额外加 Cloudflare Access、共享口令或类似的访问层。
+> 七个页面都加上了 `<meta name="robots" content="noindex, nofollow">`。这只能降低被搜索引擎收录的概率，**不是访问控制**——部署到公网后，任何拿到链接的人都能看。真正做到「只给朋友看」，需要额外加 Cloudflare Access、共享口令或类似的访问层。
 
 ---
 
@@ -46,6 +48,7 @@ python -m http.server 8080
 | [`artists.html`](artists.html) | 艺术家名录：**58 条记录**，A–Z 按首字母分组，可按届别筛选；2025/2026 直接进入对应作品，2024 仅名录 |
 | [`timeline.html`](timeline.html) | 五年索引：2022–2026 逐届说明状态、日期、名单、作品缩略图与官方来源；代表作品标题下也配中文译名 |
 | [`apply.html`](apply.html) | 申请资料与 **PDF 翻页阅读器**：Master Mind Call 2026 内部规定（5 页，英文原文），每页带对应的中文翻译框；另有关键数字、申请路径、材料清单、官方入口 |
+| [`admissions.html`](admissions.html) | **2027–2028 考生报考指南**：申请时间线、Master Assessment 与面试、学历 / 英语 / 线上申请、学费与 Master Mind 细则、国际生签证与 APS、LUCA 与 Fine Arts 项目、校区教室工坊与学生宿舍；逐条给出原文、中文翻译和重点字段 |
 | [`about.html`](about.html) | 关于本档案：缘起、六条编辑原则、全部来源、已知空白与下一步 |
 
 ### 三个从截图里找回来的作品
@@ -175,6 +178,7 @@ luca-graduates-archive/
 ├─ artists.html               艺术家 A–Z 名录
 ├─ timeline.html              五年索引（由数据生成并保存为静态 HTML）
 ├─ apply.html                 申请资料 + 翻页阅读器
+├─ admissions.html            2027–2028 考生报考指南（原文 / 翻译 / 重点）
 ├─ about.html                 关于 / 原则 / 来源
 ├─ data/
 │  ├─ archive.json            结构化的作品数据（42 works + 16 rosterOnly，含中文字段）
@@ -182,6 +186,7 @@ luca-graduates-archive/
 ├─ manifest.webmanifest        手机 PWA 清单（http/https 下由小脚本注入）
 ├─ css/
 │  ├─ style.css               全站样式（手写，无框架）
+│  ├─ admissions.css          仅由报考指南加载的 guide-* 样式
 │  └─ cjk-fonts.css           按站点用字生成的 Noto 中文子集 @font-face
 ├─ js/
 │  ├─ app.js                  导航 / 移动菜单 / 滚动入场
@@ -196,7 +201,7 @@ luca-graduates-archive/
 │  ├─ fonts/                  Instrument Serif / Manrope / DM Mono + cjk/ 中文子集
 │  ├─ icons/                  PWA/主屏幕图标（192、512、apple-touch-icon）
 │  └─ favicon.svg
-├─ preview/                   18 张桌面/手机预览截图
+├─ preview/                   20 张桌面/手机预览截图
 ├─ tools/
 │  ├─ sync_data.py            把两个 JSON 数据同步为 js/archive-data.js 与 js/pdf-translations.js
 │  ├─ render_document.py      可选：从 PDF 重新渲染页面 WebP（需要 pypdfium2、Pillow）
@@ -218,8 +223,9 @@ luca-graduates-archive/
 - **作品库**是瀑布流三栏（≤1080px 两栏，手机一栏），按需「加载更多」；图片取自官方 `full_width` 版本后再压缩成 WebP。
 - **作品详情**用原生 `<dialog>`：`works.html?work=<id>` 可直接深链接；`←` / `→` 切换上/下一件，`Esc` 关闭；关闭时地址栏自动清理 `work` 参数。
 - **PDF 阅读器**的页面是真正的 raster 图（不是 iframe 嵌入），所以手机、Safari、离线 file:// 都能翻；翻页用 Web Animations 的 3D `rotateY`，并尊重 `prefers-reduced-motion`。
-- **手机形式**：390px 宽度下六页都无横向溢出；`manifest.webmanifest` + 主屏幕图标让手机浏览器可以把站点添加到主屏幕；`file://` 直接打开时不加载 manifest，不产生额外请求。
-- **无障碍**：skip link、语义化标题与导航、focus-visible、`aria-pressed`、`aria-live`、dialog 的键盘关闭、alt 文本；所有图片在 HTML 里都写了有意义的 alt（装饰性 fan 图除外）。
+- **考生报考指南**：`admissions.html` 是独立页面（只额外加载 `css/admissions.css`），不引入框架。8 个章节、19 个编号条目：每条的英文原文在左、中文翻译在右（手机改为上下），再用「重点 / 时间 / 地点 / 规则 / 项目明细」标注。顶部有 8 个目录芯片，页面不引用额外图片。**2027–28 已公布规则**与**上一轮 2026–27 奖学金参考**用蓝色 / 虚线卡片分开；页首、页尾与 05.4 都强调奖学金 2027 call 尚未发布。
+- **手机形式**：390px 宽度下所有页面都无横向溢出；`manifest.webmanifest` + 主屏幕图标让手机浏览器可以把站点添加到主屏幕；`file://` 直接打开时不加载 manifest，不产生额外请求。
+- **无障碍**：skip link、语义化标题与导航、focus-visible、`aria-pressed`、`aria-live`、dialog 的键盘关闭、alt 文本；所有图片在 HTML 里都写了有意义的 alt（装饰性 fan 图除外）。报考指南保留原文 `lang="en"` / 译文 `lang="zh-CN"`，表格有 scope，宽表格在手机端只在自己的容器里横向滚动，不撑开页面。
 - 全站无登录、无 Cookie、无分析/追踪、无外部请求（所有字体、图片、脚本均为本地文件）。
 
 ---
@@ -241,18 +247,28 @@ v2 更新后，在 Microsoft Edge 159（headless，CDP）对桌面 1440×1000 �
 - 首页：中文主标题/三件作品译文/CTA 译文存在；正文计算字号 18px；主标题比 v1 小；无横向溢出；图片全部加载；
 - 作品库：初始 12 条、2025 筛选 26 条、重置、12 张卡片均带中文译名、卡片不再显示未翻译的英文材料；
 - 作品详情：打开即显示原文与译文双栏（手机单栏）；英文原文保留，中文标题/材料/自述正确显示；`←`/`→` 下一件后译文同步；缺失标题的作品优雅显示「暂无中文翻译」；文字游戏（wordplay）保留说明；无横向溢出；
-- 六个页面桌面端无横向溢出，手机端六页均无横向溢出；手机页头工具按钮可见、一级菜单/筛选 / 滚动区域正常；
+- 原六个页面桌面端无横向溢出，手机端六页均无横向溢出；手机页头工具按钮可见、一级菜单/筛选 / 滚动区域正常；
 - PDF 阅读器：桌面默认打开右侧中文译文、翻页后译文随之更新（第 1→2→3 页），可收起/展开；手机默认收起中文译文，可通过底部按钮打开底部抽屉、关闭后翻页；无横向溢出；
 - 所有页面通过 `http://` 与 `file://` 直接打开；`manifest.webmanifest` 只在 http/https 注入，`file://` 无额外请求；
 - 无 JS 异常、无控制台 error、无 ≥400 的资源响应。
 
 > 上一版（v1）的 139 项检查覆盖了作品搜索/筛选/加载更多、艺术家筛选、翻页缩放/键盘/Esc、hash 清理等；v2 重点回归了受排版、翻译框与手机适配影响的项目，并补充了翻译与中文逐页切换测试。
 
+### v3 报考指南回归
+
+新增报考指南后，在 Microsoft Edge 159（headless，CDP）重新跑 **58 项检查，全部通过**：
+
+- 报考指南：8 章节、19 个编号条目、18 组原文/中文翻译；所有「重点 / 时间 / 地点 / 规则 / 项目明细」标签存在；2027–28 三轮截止、面试日期、€50、€11,889.40 / €12,219.40、B2 英语考试表、APS、Art Upkot 房型与价格等关键数字正确渲染；顶部目录 8 个锚点都存在，点击可滚到对应章节；
+- 版式：桌面 1440、平板 1280 / 1024 / 768 与手机 390 均无页面级横向溢出；原文/译文桌面两列、手机单列；两张宽表只在 `overflow-x:auto` 的容器里滚动（手机容器 314px，表 660 / 714px）；
+- 全站：七个页面的导航与页脚都含「报考指南」；导航 active 状态正确；手机菜单能打开并显示新链接；
+- 回归：作品库初始 12 张卡片、详情 dialog 与中文翻译框、PDF 阅读器桌面默认打开中文译文都仍然正常；没有 JS 异常、控制台 error 或 ≥400 的响应；
+- `file://` 直接打开报考指南仍可用（此时不注入 manifest）。
+
 ---
 
 ## 预览
 
-| 桌面（v2） | 手机（v2） |
+| 桌面 | 手机 |
 | --- | --- |
 | ![首页](preview/01-home.png) | ![手机首页](preview/11-mobile-home.png) |
 | ![作品库：英文标题 + 中文译名](preview/02-works.png) | ![手机作品库](preview/12-mobile-works.png) |
@@ -264,6 +280,7 @@ v2 更新后，在 Microsoft Edge 159（headless，CDP）对桌面 1440×1000 �
 | ![第 2 页连同中文译文](preview/09-flipbook-page2.png) | ![手机申请资料页](preview/18-mobile-apply.png) |
 | ![艺术家名录](preview/04-artists.png) | |
 | ![关于](preview/10-about.png) | |
+| ![2027–2028 考生报考指南](preview/19-admissions.png) | ![手机上的 2027–2028 报考指南](preview/20-admissions-mobile.png) |
 
 ---
 
